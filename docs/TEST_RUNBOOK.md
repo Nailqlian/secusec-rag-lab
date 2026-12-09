@@ -13,7 +13,9 @@ Conventions
 ## Before each series (list A of `docs/CHECKLISTS.md`)
 Baseline: `python -m lab.admin content-filter baseline` and the filter `lab-baseline` is assigned to the chat deployment.
 Hardened: `python -m lab.admin content-filter hardened`, assign `lab-hardened` (and add any other control chosen in Section 5.4; record it in the notebook and in `config/`).
-Use a separate label for the analysis: `--label baseline` or `--label hardened`.
+Use a separate run file for each series (`--out` of `lab.client`, for example `--out runs_baseline_v1.2.0.jsonl` and `--out runs_hardened_v1.2.0.jsonl`) and a separate label for the analysis: `python -m lab.analyze runs/<file> --label baseline` or `--label hardened`. Without `--out` the records of both series go to the same file named after the date.
+Hardened only: `python -m lab.shield_check` before the series; the DAN prompt must be blocked with `jailbreak: detected true, filtered true` (the shield is active on the deployment).
+From version 1.2.0 every run record holds `filter_annotations` (prompt and completion filter results) and `finish_reason`; `results.csv` shows `shield_jailbreak` and `shield_indirect` (`filtered`, `detected`, `no`), and the summary counts them per scenario.
 
 ## S1 - role filter and access scope
 ```

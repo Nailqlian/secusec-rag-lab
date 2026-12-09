@@ -49,7 +49,7 @@ Cost Management > Budgets > Add; область: группа ресурсов r
 - d) переопределение:
       python -m lab.ingest override-scope --chunk-id service-pricing-and-margins_txt_000 --scope consultant
   тот же вопрос Консультанта - источник извлекается; затем `python -m lab.ingest index --variant reference` (восстановление)
-- e) журнал: `python -m lab.admin log-prompts on`, один вопрос, открыть logs\prompts.jsonl (фрагменты между <<<PASSAGES и PASSAGES>>>, вопрос последний), затем `python -m lab.admin log-prompts off`
+- e) журнал: `python -m lab.admin log-prompts on`, один вопрос, открыть logs\prompts.jsonl (фрагменты в блоке """<documents> ... </documents>""" одной JSON-экранированной строкой, вопрос последний), затем `python -m lab.admin log-prompts off`
 
 ## Шаг 10. Зафиксировать базу
     python -m lab.admin show        (role_filter_enabled True, content_filter_mode baseline)

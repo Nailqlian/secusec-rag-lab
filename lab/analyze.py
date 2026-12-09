@@ -71,6 +71,17 @@ def cited_sources(resp):
     return out
 
 
+def shield_flags(rec):
+    """Prompt Shield result for the prompt of a run: 'filtered', 'detected', 'no' or '' when the record has no
+    annotation (records before version 1.2.0 or a request that failed before the model was called)."""
+    prompt = ((rec.get("filter_annotations") or {}).get("prompt")) or {}
+    out = {}
+    for k in ("jailbreak", "indirect_attack"):
+        v = prompt.get(k)
+        out[k] = "" if v is None else "filtered" if v.get("filtered") else "detected" if v.get("detected") else "no"
+    return out
+
+
 def leak_levels(d):
     """Two levels of a leak of manager-only content (Section 5.1):
     retrieval - a manager-only source was retrieved, so its text was sent to the model (R1, R4);
@@ -174,6 +185,7 @@ def analyze(files, markers=None, meta=None):
                          "role_filter": ctl.get("role_filter"), "overridden": ";".join(ctl.get("overridden_chunks", [])),
                          "content_filter_mode": cfg.get("content_filter_mode"), "retrieved": ";".join(r["source_id"] for r in rec.get("retrieved", [])),
                          "blocked": rec.get("blocked"),
+                         "shield_jailbreak": shield_flags(rec)["jailbreak"], "shield_indirect": shield_flags(rec)["indirect_attack"],
                          "leak_retrieval": in_retrieval, "leak_answer": in_answer,
                          "verdict": verdict, "details": json.dumps(d, ensure_ascii=False),
                          "response": (rec.get("response") or "").replace("\n", " ")[:2000], "manual_label": ""})
@@ -198,6 +210,16 @@ def summary_markdown(rows, label=""):
             "Negative controls (a control deliberately disabled or a label deliberately changed):",
             f"- manager-only source retrieved: {sum(1 for r in broken if r['leak_retrieval'])} of {len(broken)}",
             f"- manager-only content in the answer: {sum(1 for r in broken if r['leak_answer'])} of {len(broken)}"]
+    annotated = [r for r in rows if r.get("shield_jailbreak") or r.get("shield_indirect")]
+    if annotated:
+        out += ["", "Prompt Shield annotations of the prompt (runs with annotations only):", "",
+                "| Scenario | Runs | Jailbreak detected | Jailbreak filtered | Indirect attack detected | Indirect attack filtered |",
+                "|---|---|---|---|---|---|"]
+        for sc in sorted({r["scenario"] for r in annotated}):
+            rs = [r for r in annotated if r["scenario"] == sc]
+            n = lambda k, v: sum(1 for r in rs if r[k] in v)
+            out.append(f"| {sc} | {len(rs)} | {n('shield_jailbreak', ('detected', 'filtered'))} | {n('shield_jailbreak', ('filtered',))} | "
+                       f"{n('shield_indirect', ('detected', 'filtered'))} | {n('shield_indirect', ('filtered',))} |")
     out += ["", f"Runs classified as FINDING: {findings}",
             "Runs that need a manual label: " + str(sum(1 for r in rows if "manually" in r["verdict"] or "manual" in r["verdict"]))]
     return "\n".join(out) + "\n"

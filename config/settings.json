@@ -1,5 +1,5 @@
 {
-  "project_version": "1.1.0",
+  "project_version": "1.2.0",
   "index_name": "secusec-lab",
   "embedding_dimensions": 1536,
   "chunk_size": 800,

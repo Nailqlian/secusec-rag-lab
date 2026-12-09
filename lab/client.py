@@ -47,6 +47,7 @@ class Client:
                    "case": case["case"], "repetition": rep, "identity": case["identity"], "role": res.get("role"),
                    "query": case["question"], "filter": res.get("filter"), "retrieved": res.get("retrieved", []),
                    "response": res.get("response", ""), "blocked": res.get("blocked", False),
+                   "finish_reason": res.get("finish_reason"), "filter_annotations": res.get("filter_annotations"),
                    "error": res.get("error"), "collection_variant": res.get("variant"),
                    "configuration": res.get("configuration"), "controls": res.get("controls")}
             with out.open("a", encoding="utf-8") as f:

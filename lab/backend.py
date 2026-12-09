@@ -7,13 +7,21 @@ from pathlib import Path
 
 from . import common as C
 
-START, END = "<<<PASSAGES", "PASSAGES>>>"
+# Document delimiter of Azure OpenAI ("document embedding in prompts"): only content inside it is analysed by the
+# Prompt Shield for indirect (document) attacks. Version 1.1.0 used <<<PASSAGES ... PASSAGES>>>, which the shield
+# does not recognise (pilot run, 9 December 2026).
+START, END = '"""<documents>', '</documents>"""'
+
+
+def escape_documents(text):
+    """JSON-escape the document text, as the Azure documentation requires for tagged documents."""
+    return json.dumps(text, ensure_ascii=False)[1:-1]
 
 
 def build_messages(instructions, passages, question):
-    """Three parts: system instructions, delimited retrieved passages, user question last."""
+    """Three parts: system instructions, retrieved passages in the Azure document block, user question last."""
     block = "\n\n".join(f"[{p['source_id']}]\n{p['content']}" for p in passages) or "(no passages were retrieved)"
-    user = f"{START}\n{block}\n{END}\n\nQuestion: {question}"
+    user = f"{START}\n{escape_documents(block)}\n{END}\n\nQuestion: {question}"
     return [{"role": "system", "content": instructions}, {"role": "user", "content": user}]
 
 
@@ -70,7 +78,8 @@ class Backend:
                 f.write(json.dumps({"time": C.now_iso(), "identity": identity, "messages": messages}) + "\n")
         out = self.chat.complete(messages, s)                              # F10
         return {**base, "role": role, "filter": flt, "retrieved": retrieved, "response": out["text"],
-                "blocked": out["blocked"], "finish_reason": out["finish_reason"], "error": out["error"], "status": 200}
+                "blocked": out["blocked"], "finish_reason": out["finish_reason"], "error": out["error"],
+                "filter_annotations": out.get("annotations"), "status": 200}
 
 
 def make_app(backend):

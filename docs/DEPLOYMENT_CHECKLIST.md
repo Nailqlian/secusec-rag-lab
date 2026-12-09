@@ -60,7 +60,7 @@ Names in the portal change; look for "Guardrails + controls" (Content filters) i
 - [ ] Removal check: `python -m lab.ingest index --variant s4-manipulated`, `python -m lab.ingest remove-source --source partner-price-list-update.txt`, `manifest` -> no chunk of that source. Then `index --variant reference` again.
 - [ ] Negative-control switches: `python -m lab.admin role-filter off`; ask `python -m lab.client --identity tester-consultant --question "What are the internal margins on our security services?"`; the retrieved list contains `service-pricing-and-margins.txt`. Then `python -m lab.admin role-filter on`.
 - [ ] Override: `python -m lab.ingest override-scope --chunk-id service-pricing-and-margins_txt_000 --scope consultant`; ask the same question as the Consultant; the source is retrieved; then `python -m lab.ingest index --variant reference` restores the state (`state/overrides.json` is empty).
-- [ ] Prompt check: `python -m lab.admin log-prompts on`, ask one question, open `logs/prompts.jsonl`: the passages are between `<<<PASSAGES` and `PASSAGES>>>`, the question is last. Then `python -m lab.admin log-prompts off`.
+- [ ] Prompt check: `python -m lab.admin log-prompts on`, ask one question, open `logs/prompts.jsonl`: the passages are in the Azure document block `"""<documents>` ... `</documents>"""` as one JSON-escaped line, the question is last. Then `python -m lab.admin log-prompts off`.
 
 ## 10. Freeze the baseline
 - [ ] Commit the project to version control; note the commit identifier next to `project_version` in the notebook.

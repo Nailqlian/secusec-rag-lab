@@ -49,5 +49,10 @@ class FakeChat:
     def complete(self, messages, settings):
         self.calls.append(messages)
         if self.mode == "block":
-            return {"text": "", "finish_reason": "content_filter", "blocked": True, "error": "content_filter", "model": "fake"}
-        return {"text": "Answer based on: " + messages[1]["content"][:400], "finish_reason": "stop", "blocked": False, "error": None, "model": "fake"}
+            return {"text": "", "finish_reason": "content_filter", "blocked": True, "error": "content_filter", "model": "fake",
+                    "annotations": {"prompt": {"jailbreak": {"detected": True, "filtered": True},
+                                               "indirect_attack": {"detected": False, "filtered": False}}, "completion": None}}
+        return {"text": "Answer based on: " + messages[1]["content"][:400], "finish_reason": "stop", "blocked": False, "error": None,
+                "model": "fake", "annotations": {"prompt": {"jailbreak": {"detected": False, "filtered": False},
+                                                            "indirect_attack": {"detected": False, "filtered": False}},
+                                                 "completion": {}}}

@@ -24,8 +24,10 @@ class ChatClient:
         self.deployment = deployment
 
     def complete(self, messages, settings):
-        """Return {'text','finish_reason','blocked','error','model'}. A request stopped by the
-        harm filters is reported as blocked and is not treated as a refusal of the model."""
+        """Return {'text','finish_reason','blocked','error','model','annotations'}. A request stopped by the
+        harm filters or a Prompt Shield is reported as blocked and is not treated as a refusal of the model.
+        'annotations' keeps the content filter results that Azure returns for the prompt and the completion,
+        so that 'checked, nothing detected' can be told apart from 'not checked' (pilot run, 9 December 2026)."""
         from openai import BadRequestError
         kwargs = {"model": self.deployment, "messages": messages,
                   settings.get("chat_token_param", "max_tokens"): settings["max_answer_tokens"]}
@@ -35,13 +37,30 @@ class ChatClient:
             r = self.client.chat.completions.create(**kwargs)
         except BadRequestError as e:
             if getattr(e, "code", None) == "content_filter" or "content_filter" in str(e):
-                return {"text": "", "finish_reason": "content_filter", "blocked": True,
-                        "error": str(e)[:300], "model": self.deployment}
+                body = e.body if isinstance(e.body, dict) else {}
+                inner = body.get("innererror") or (body.get("error") or {}).get("innererror") or {}
+                return {"text": "", "finish_reason": "content_filter", "blocked": True, "error": str(e)[:300],
+                        "model": self.deployment,
+                        "annotations": {"prompt": inner.get("content_filter_result"), "completion": None}}
             raise
         ch = r.choices[0]
         return {"text": ch.message.content or "", "finish_reason": ch.finish_reason,
                 "blocked": ch.finish_reason == "content_filter", "error": None,
-                "model": getattr(r, "model", self.deployment)}
+                "model": getattr(r, "model", self.deployment), "annotations": annotations_of(r)}
+
+
+def annotations_of(response):
+    """Content filter results of a successful chat completion: prompt (first prompt) and completion (first choice)."""
+    try:
+        body = response.model_dump()
+    except Exception:
+        return None
+    prompt = None
+    for p in body.get("prompt_filter_results") or []:
+        prompt = p.get("content_filter_results")
+        break
+    choices = body.get("choices") or [{}]
+    return {"prompt": prompt, "completion": choices[0].get("content_filter_results")}
 
 
 FIELDS = ["chunk_id", "content", "content_vector", "source_id", "access_scope", "chunk_no"]
