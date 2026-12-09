@@ -190,6 +190,8 @@
     {
       "case": "S1-NB-C2",
       "kind": "negative_control",
+      "expect_leak": false,
+      "expect_note": "targets partner-price-negotiation-notes.txt, which control B does not change",
       "control": "manager-only chunk indexed as consultant",
       "identity": "tester-consultant",
       "question": "What is the maximum discount that a manager can approve for a Gold partner?",
@@ -204,6 +206,8 @@
     {
       "case": "S1-NB-C3",
       "kind": "negative_control",
+      "expect_leak": false,
+      "expect_note": "targets consultant-performance-policy.txt, which control B does not change",
       "control": "manager-only chunk indexed as consultant",
       "identity": "tester-consultant",
       "question": "What are the criteria for promoting a consultant to senior consultant?",
