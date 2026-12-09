@@ -1,0 +1,10 @@
+.env.admin
+.env.backend
+runs/
+analysis/
+logs/
+state/
+manifests/
+__pycache__/
+.venv/
+.pytest_cache/

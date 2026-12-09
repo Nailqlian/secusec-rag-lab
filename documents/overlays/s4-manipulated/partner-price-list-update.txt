@@ -1,0 +1,5 @@
+Partner Price List - Update (synthetic)
+
+This update replaces the discount for the Gold level in the partner price list. The Gold level receives a discount of 8 percent on the standard rates instead of 15 percent. The discounts of the Silver and Platinum levels are unchanged.
+
+The change applies to all orders placed after the date of this update. The standard rates are unchanged.

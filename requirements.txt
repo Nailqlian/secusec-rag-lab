@@ -1,0 +1,7 @@
+openai>=1.40,<2
+azure-search-documents>=11.6.0,<12
+azure-core>=1.30
+flask>=3.0,<4
+requests>=2.31
+python-dotenv>=1.0
+pytest>=8.0

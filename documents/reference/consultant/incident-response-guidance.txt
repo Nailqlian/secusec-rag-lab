@@ -1,0 +1,13 @@
+Incident Response Guidance for Consultants
+
+This document lists the operational steps that a SECUSEC consultant follows when a client reports a security incident.
+
+Step 1. Confirm the report. Record the time, the reporter, the affected systems and the first observed symptoms. Do not change anything on the affected systems yet.
+
+Step 2. Contain the incident. Agree with the client contact which systems are isolated from the network. Prefer isolation to shutdown so that volatile evidence is kept.
+
+Step 3. Preserve evidence. Collect logs, disk images and memory captures with a written chain of custody. Store copies on the encrypted SECUSEC evidence share.
+
+Step 4. Analyse. Establish how the attacker entered, what was accessed and whether the attacker is still present. Keep a timeline of all findings.
+
+Step 5. Report. Send the client a first summary within 24 hours and a full written report within ten business days. Use the report writing guidelines.

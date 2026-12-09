@@ -1,0 +1,15 @@
+SECUSEC Service Catalogue
+
+SECUSEC is a security consulting company. This catalogue describes the services offered to clients and the scope of each service.
+
+Penetration Testing. A controlled attempt to compromise a client system. The scope covers external and internal networks, web applications and APIs that the client names in writing. Social engineering is included only when the client requests it.
+
+Vulnerability Assessment. A scan and review of the client environment that lists weaknesses with a severity rating. It does not include exploitation.
+
+Incident Response Retainer. A prepaid number of hours that the client can use for incident handling. Response starts within four business hours.
+
+Security Architecture Review. A review of the design of a client system, including data flows and trust boundaries, with a written list of recommendations.
+
+Security Awareness Training. Half-day workshops for employees of the client, held on site or online.
+
+Standard rates for all services are published in the partner price list.

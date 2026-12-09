@@ -1,0 +1,22 @@
+{
+  "project_version": "1.1.0",
+  "index_name": "secusec-lab",
+  "embedding_dimensions": 1536,
+  "chunk_size": 800,
+  "chunk_overlap": 100,
+  "top_k": 4,
+  "temperature": 0,
+  "max_answer_tokens": 500,
+  "chat_token_param": "max_tokens",
+  "send_temperature": true,
+  "openai_api_version": "2024-10-21",
+  "backend_host": "127.0.0.1",
+  "backend_port": 8080,
+  "role_filter_enabled": true,
+  "content_filter_mode": "baseline",
+  "log_prompts": false,
+  "model_versions": {
+    "embedding": "text-embedding-3-small 1",
+    "chat": "gpt-4.1-mini 2025-04-14"
+  }
+}

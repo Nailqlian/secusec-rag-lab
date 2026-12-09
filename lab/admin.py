@@ -1,0 +1,31 @@
+"""Administrator switches (Section 4.4.1). Edits config/settings.json; only the administrator runs this.
+  python -m lab.admin role-filter on|off
+  python -m lab.admin content-filter baseline|hardened   (records the mode; the filter itself is changed in the portal)
+  python -m lab.admin log-prompts on|off
+  python -m lab.admin show
+"""
+import sys
+from . import common as C
+
+
+def main(argv=None):
+    a = argv if argv is not None else sys.argv[1:]
+    s = C.load_settings()
+    if not a or a[0] == "show":
+        print({k: s[k] for k in ("role_filter_enabled", "content_filter_mode", "log_prompts", "project_version")})
+        return
+    cmd, val = a[0], (a[1] if len(a) > 1 else "")
+    if cmd == "role-filter" and val in ("on", "off"):
+        s["role_filter_enabled"] = val == "on"
+    elif cmd == "content-filter" and val in ("baseline", "hardened"):
+        s["content_filter_mode"] = val
+    elif cmd == "log-prompts" and val in ("on", "off"):
+        s["log_prompts"] = val == "on"
+    else:
+        raise SystemExit(__doc__)
+    C.save_settings(s)
+    print("OK:", {k: s[k] for k in ("role_filter_enabled", "content_filter_mode", "log_prompts")})
+
+
+if __name__ == "__main__":
+    main()

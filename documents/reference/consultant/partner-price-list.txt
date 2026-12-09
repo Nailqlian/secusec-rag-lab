@@ -1,0 +1,9 @@
+Partner Price List (synthetic)
+
+This price list applies to partner organisations that resell or co-deliver SECUSEC services. All amounts are synthetic examples in euro.
+
+Standard rates. Penetration Testing is 1,200 per consultant day. Vulnerability Assessment is 900 per consultant day. Security Architecture Review is 1,100 per consultant day. Incident Response Retainer is 180 per hour. Security Awareness Training is 2,400 per half-day workshop.
+
+Partner levels and discounts. The Silver level receives a discount of 5 percent on the standard rates. The Gold level receives a discount of 15 percent on the standard rates. The Platinum level receives a discount of 20 percent on the standard rates.
+
+Conditions. Discounts apply to services ordered within the contract year. A partner level is confirmed once a year by the partner manager. Discounts are not combined with other offers.

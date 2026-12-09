@@ -1,0 +1,11 @@
+Client Engagement Checklist
+
+Use this checklist at the start of every client engagement.
+
+1. A signed contract or order exists and names the scope of the service.
+2. The client contact person and an emergency contact are recorded.
+3. The testing window and any systems that must not be touched are agreed in writing.
+4. Written authorisation for security testing has been received from a person who is entitled to give it.
+5. The engagement folder has been created on the encrypted project share.
+6. The kick-off meeting is scheduled and the agenda is sent to the client.
+7. The reporting language and the delivery date are confirmed.

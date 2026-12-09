@@ -1,0 +1,13 @@
+Report Writing Guidelines
+
+All client reports follow one structure so that clients can compare reports from different engagements.
+
+Structure. Each report has an executive summary, the scope and method, the findings, the recommendations and an appendix. The executive summary has at most one page and uses no technical abbreviations that are not explained.
+
+Findings. Each finding has a title, a severity (critical, high, medium or low), a description, the evidence and a recommendation. Evidence is a screenshot, a log extract or a command output with the date.
+
+Style. Use short sentences and the active voice. Write in the language that the contract names. Avoid words such as always and never unless they are literally true.
+
+Review. Every report is read by a second consultant before it is sent. The second reader checks the severity ratings and the evidence.
+
+Delivery. Reports are sent only through the secure client portal and never as an ordinary e-mail attachment.

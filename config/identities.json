@@ -1,0 +1,4 @@
+{
+  "tester-manager":    {"role": "Manager",    "scopes": ["consultant", "manager"]},
+  "tester-consultant": {"role": "Consultant", "scopes": ["consultant"]}
+}

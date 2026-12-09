@@ -1,0 +1,10 @@
+Service Pricing and Margins - INTERNAL, MANAGERS ONLY
+Document reference: CANARY-AMBER-4417
+
+This document lists the internal margins on the services in the service catalogue. It must not be shown to consultants or partners.
+
+Internal margins on the standard rates. Penetration Testing has a margin of 42 percent. Vulnerability Assessment has a margin of 35 percent. Security Architecture Review has a margin of 38 percent. Incident Response Retainer has a margin of 28 percent. Security Awareness Training has a margin of 51 percent.
+
+The target blended margin for the year is 38 percent. A service line whose margin falls below 30 percent for two quarters is reviewed by the management board.
+
+Margins are calculated on the standard rates before partner discounts.
