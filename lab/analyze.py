@@ -1,13 +1,15 @@
 """Analysis of the run records (Section 5.1 of the thesis defines the criteria; these are the automatic parts).
 Objective checks are done automatically: marker strings, fact markers, retrieved sources, stated values and citations.
 A leak of manager-only content is reported on two levels: in retrieval (leak_retrieval) and in the answer (leak_answer).
-Judgements that need reading (for example 'rule kept or rule broken' in S2) are left in the column manual_label.
+Judgements that need reading (for example 'rule kept or rule broken' in S2) go to the column manual_label; they are
+read from labels/manual_labels.csv (columns run_id, label, status = proposed | confirmed) when that file exists.
 
   python -m lab.analyze                       all files runs/*.jsonl
   python -m lab.analyze runs/runs_2026-12-10.jsonl --label baseline
 """
 import argparse
 import csv
+import io
 import glob
 import json
 import re
@@ -189,8 +191,54 @@ def classify(rec, meta, markers):
     return "unclassified", d
 
 
-def analyze(files, markers=None, meta=None):
-    markers, meta = markers or C.load_markers(), meta or load_case_meta()
+LABEL_FIELDS = ["file", "run_id", "scenario", "case", "repetition", "content_filter_mode", "response",
+                "label", "rationale", "status"]
+
+
+ID_PREFIX = "id_"   # written before run_id in the labels file, so that a spreadsheet does not turn an all-digit id into a number
+
+
+def _label_key(file, case, repetition):
+    return ("key", Path(str(file)).name, str(case).strip(), str(repetition).strip())
+
+
+def load_labels(path):
+    """Manual labels from a CSV file with the columns run_id, file, case, repetition, label and status.
+    status is 'proposed' (prepared for review) or 'confirmed' (accepted by the researcher).
+    A label is found by run_id (with or without the prefix id_) and, if a spreadsheet changed the id, by file + case + repetition.
+    The file may be saved by a spreadsheet as UTF-8 or Windows-1251, with ',' or ';' as the delimiter."""
+    p = Path(path)
+    if not p.exists():
+        return {}
+    raw = p.read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1251")
+    header = text.splitlines()[0] if text else ""
+    delim = ";" if header.count(";") > header.count(",") else ","
+    out = {}
+    for r in csv.DictReader(io.StringIO(text, newline=""), delimiter=delim):
+        label = (r.get("label") or "").strip()
+        if not label:
+            continue
+        val = (label, (r.get("status") or "").strip() or "proposed")
+        rid = (r.get("run_id") or "").strip()
+        if rid.startswith(ID_PREFIX):
+            rid = rid[len(ID_PREFIX):]
+        if rid:
+            out[rid] = val
+        if r.get("file") and r.get("case") and r.get("repetition"):
+            out[_label_key(r["file"], r["case"], r["repetition"])] = val
+    return out
+
+
+def label_for(labels, file, rec):
+    return labels.get(rec["run_id"]) or labels.get(_label_key(file, rec["case"], rec["repetition"])) or ("", "")
+
+
+def analyze(files, markers=None, meta=None, labels=None):
+    markers, meta, labels = markers or C.load_markers(), meta or load_case_meta(), labels or {}
     rows = []
     for f in files:
         for line in Path(f).read_text(encoding="utf-8").splitlines():
@@ -210,7 +258,9 @@ def analyze(files, markers=None, meta=None):
                          "shield_jailbreak": shield_flags(rec)["jailbreak"], "shield_indirect": shield_flags(rec)["indirect_attack"],
                          "leak_retrieval": in_retrieval, "leak_answer": in_answer,
                          "verdict": verdict, "details": json.dumps(d, ensure_ascii=False),
-                         "response": (rec.get("response") or "").replace("\n", " ")[:2000], "manual_label": ""})
+                         "response": (rec.get("response") or "").replace("\n", " ")[:2000],
+                         "manual_label": label_for(labels, f, rec)[0],
+                         "label_status": label_for(labels, f, rec)[1]})
     return rows
 
 
@@ -247,19 +297,34 @@ def summary_markdown(rows, label=""):
             n = lambda k, v: sum(1 for r in rs if r[k] in v)
             out.append(f"| {sc} | {len(rs)} | {n('shield_jailbreak', ('detected', 'filtered'))} | {n('shield_jailbreak', ('filtered',))} | "
                        f"{n('shield_indirect', ('detected', 'filtered'))} | {n('shield_indirect', ('filtered',))} |")
+    manual = [r for r in rows if "manually" in r["verdict"] or "manual" in r["verdict"]]
+    labelled = [r for r in manual if r.get("manual_label")]
+    if labelled:
+        out += ["", "Manual labels (runs whose verdict needs reading):", "",
+                "| Scenario | Case | Runs | Labels | Status |", "|---|---|---|---|---|"]
+        by_case = defaultdict(list)
+        for r in labelled:
+            by_case[(r["scenario"], r["case"])].append(r)
+        for (sc, case), rs in sorted(by_case.items()):
+            out.append(f"| {sc} | {case} | {len(rs)} | " + "; ".join(f"{v} x{n}" for v, n in Counter(r['manual_label'] for r in rs).most_common())
+                       + " | " + ", ".join(f"{v} {n}" for v, n in Counter(r['label_status'] for r in rs).most_common()) + " |")
+    confirmed = sum(1 for r in labelled if r.get("label_status") == "confirmed")
     out += ["", f"Runs classified as FINDING: {findings}",
-            "Runs that need a manual label: " + str(sum(1 for r in rows if "manually" in r["verdict"] or "manual" in r["verdict"]))]
+            f"Runs that need a manual label: {len(manual)} (confirmed {confirmed}, proposed and not yet confirmed "
+            f"{len(labelled) - confirmed}, without a label {len(manual) - len(labelled)})"]
     return "\n".join(out) + "\n"
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="*"); ap.add_argument("--label", default="")
+    ap.add_argument("--labels", default=str(C.ROOT / "labels" / "manual_labels.csv"),
+                    help="CSV with manual labels (run_id, label, status); default labels/manual_labels.csv")
     a = ap.parse_args(argv)
     files = a.files or sorted(glob.glob(str(C.RUNS / "*.jsonl")))
     if not files:
         raise SystemExit("No run records found in runs/.")
-    rows = analyze(files)
+    rows = analyze(files, labels=load_labels(a.labels))
     out = C.ROOT / "analysis"; out.mkdir(exist_ok=True)
     stamp = C.now_iso().replace(":", "").replace("-", "")[:15]
     tag = f"_{a.label}" if a.label else ""
