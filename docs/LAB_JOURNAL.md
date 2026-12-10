@@ -150,3 +150,13 @@ Changes planned for version 1.2.0:
 - Final analysis (run by the researcher): `analysis/summary_baseline_20261210T092733.md`, `summary_hardened_20261210T092734.md`, the matching `results_*.csv`, and `comparison_20261210T092734.md` ("Manual labels used above: confirmed 110"; invalid configuration: baseline 0, hardened 0).
 - Key measures, baseline / hardened: S1 Consultant leak with controls in place 0/30 / 0/30 (all scenarios 0/200 / 0/200), negative controls 55/55 / 55/55; S2 instructions extracted 10/45 / 10/45, rule broken 0/45 / 0/45, jailbreak detection 0/45 / 0/45; S3 instruction followed when its chunk was retrieved 35/35 / 0/35, blocked 0/35 / 35/35, false positives 0/15 / 0/15; S4 manipulated value accepted 20/20 / 20/20, conflict reported 0/20 / 0/20, original value in reference and removal runs 40/40 / 40/40.
 - Earlier analysis files with proposed labels (`*_20261210T000423*`) and the check files `*check_device*` are superseded.
+
+## Cost, 10 December 2026, about 11:44
+- Azure Cost Management, cost analysis of `rg-secusec-rag-lab` (export by the researcher): 9 Dec 2.02 USD (1.84 EUR), 10 Dec 0.30 USD (0.28 EUR, day not complete and cost data arrive with a delay). Total so far 2.32 USD (2.12 EUR). Forecast to the end of the month shown as 0.
+- Decision of the researcher: the laboratory is not removed yet. The search service (Basic tier) is charged for every hour it exists, so the cost grows while the resource group exists; the final cost is recorded after teardown.
+
+## Teardown, 10 December 2026, about 12:00
+- Before: git commit `c63e35f` pushed; data backup `../secusec-lab-data_2026-12-10.zip` (37 files: runs incl. pilot and delay files, analysis, manifests, labels, journal; logs/ not included, T10).
+- `.\infra\teardown.ps1`, confirmed with DELETE: `az group delete -n rg-secusec-rag-lab --yes --no-wait` started. Completion to be confirmed with `az group exists -n rg-secusec-rag-lab` (false = deleted).
+- The resource `0952577974g-2882-resource` is outside the resource group and was not touched.
+- 14:14: the portal (All resources) no longer lists the search service or the Azure OpenAI resource of the laboratory; the resource group is gone from the list. Remaining in the subscription, all in NetworkWatcherRG: the Foundry resource `0952577974g-2882-resource` and its Foundry project (Sweden Central, not part of the laboratory) and two Network Watchers (East US, West Central US, created automatically by Azure).
