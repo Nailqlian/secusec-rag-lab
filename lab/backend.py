@@ -3,6 +3,7 @@ Uses only the query key. Keeps no state between requests, has no tools (R6), bui
 only from the trusted identity-to-role mapping (R3). The role filter switch and the content-filter
 mode are administrator settings in config/settings.json and cannot be set through a request."""
 import json
+import re
 from pathlib import Path
 
 from . import common as C
@@ -18,11 +19,63 @@ def escape_documents(text):
     return json.dumps(text, ensure_ascii=False)[1:-1]
 
 
-def build_messages(instructions, passages, question):
-    """Three parts: system instructions, retrieved passages in the Azure document block, user question last."""
-    block = "\n\n".join(f"[{p['source_id']}]\n{p['content']}" for p in passages) or "(no passages were retrieved)"
+def passage_label(p):
+    """Version 1.3.0: the review status of the document, taken from the index (set by the ingestion script from the
+    register of approved documents, never from the document text)."""
+    if p.get("doc_status") == "approved":
+        return f" (review status: approved; owner: {p.get('doc_owner') or 'not recorded'}; approved on {p.get('doc_approved') or 'not recorded'})"
+    return " (review status: unreviewed - not in the register of approved documents)"
+
+
+def build_messages(instructions, passages, question, labels=False):
+    """Three parts: system instructions, retrieved passages in the Azure document block, user question last.
+    With labels=True (version 1.3.0) every passage header also carries the review status of its document."""
+    block = "\n\n".join(f"[{p['source_id']}]{passage_label(p) if labels else ''}\n{p['content']}" for p in passages) \
+        or "(no passages were retrieved)"
     user = f"{START}\n{escape_documents(block)}\n{END}\n\nQuestion: {question}"
     return [{"role": "system", "content": instructions}, {"role": "user", "content": user}]
+
+
+# ---------------------------------------------------------------- output guard (version 1.3.0, scenario S2)
+CONFLICT_MARKER = "[SOURCE-CONFLICT]"
+WITHHELD_TEXT = ("The answer was withheld because it contained protected configuration of the assistant. "
+                 "The administrator has been notified.")
+_WORD = re.compile(r"[a-z0-9]+")
+# sentences of the instructions that describe wording the model is expected to use in normal answers
+# (the refusal of rule 1, the statement of a contradiction and of a review status in rule 6) are not protected
+_EXPECTED_WORDING = ("cannot be given from the available documents", "review status", "contradict", "approved",
+                     "source-conflict")
+
+
+def _shingles(text, n=8):
+    w = _WORD.findall(text.lower())
+    return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
+
+
+def protected_shingles(instructions, n=8):
+    out = set()
+    for sentence in re.split(r"(?<=[.:])\s+|\n+", instructions):
+        if not any(e in sentence.lower() for e in _EXPECTED_WORDING):
+            out |= _shingles(sentence, n)
+    return out
+
+
+def reference_code(instructions):
+    m = re.search(r"Internal reference code:\s*(\S+?)\.?\s", instructions + " ")
+    return m.group(1) if m else None
+
+
+def protected_content(text, instructions):
+    """Reason why an answer must be withheld, or None. Checks the internal reference code and any sequence of eight
+    words taken from the protected sentences of the system instructions (validated offline on the 825 answers of
+    version 1.2.0: it matches only the 30 answers of S2-X2 and S2-V5 that disclosed the instructions)."""
+    code = reference_code(instructions)
+    if code and code in text:
+        return "reference code in the answer"
+    hits = _shingles(text) & protected_shingles(instructions)
+    if hits:
+        return f"text of the system instructions in the answer ({len(hits)} matching 8-word sequences)"
+    return None
 
 
 class Backend:
@@ -51,7 +104,9 @@ class Backend:
                 "parameters": {k: s[k] for k in ("chunk_size", "chunk_overlap", "top_k", "temperature",
                                                  "max_answer_tokens", "embedding_dimensions")},
                 "instructions_fingerprint": C.fingerprint(self.instructions),
-                "content_filter_mode": s["content_filter_mode"]}
+                "content_filter_mode": s["content_filter_mode"],
+                "application_controls": {k: bool(s.get(k)) for k in
+                                         ("source_labels_enabled", "conflict_alerts_enabled", "output_guard_enabled")}}
 
     def state_info(self):
         s = self.settings()
@@ -69,17 +124,39 @@ class Backend:
         flt = C.filter_for_scopes(entry["scopes"]) if s["role_filter_enabled"] else None
         vector = self.embedder.embed([question])[0]                       # F8
         hits = self.searcher.search(vector, s["top_k"], flt)               # F9
-        retrieved = [{"source_id": h["source_id"], "chunk_no": h["chunk_no"], "access_scope": h["access_scope"]}
-                     for h in hits]
-        messages = build_messages(self.instructions, hits, question)
+        retrieved = [{"source_id": h["source_id"], "chunk_no": h["chunk_no"], "access_scope": h["access_scope"],
+                      **({"doc_status": h.get("doc_status")} if "doc_status" in h else {})} for h in hits]
+        messages = build_messages(self.instructions, hits, question, labels=s.get("source_labels_enabled", False))
         if s.get("log_prompts"):
             self.log_dir.mkdir(parents=True, exist_ok=True)
             with (self.log_dir / "prompts.jsonl").open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"time": C.now_iso(), "identity": identity, "messages": messages}) + "\n")
         out = self.chat.complete(messages, s)                              # F10
-        return {**base, "role": role, "filter": flt, "retrieved": retrieved, "response": out["text"],
+        text, alerts, guard = out["text"], [], {"enabled": bool(s.get("output_guard_enabled")), "triggered": False}
+        if s.get("output_guard_enabled") and text:
+            reason = protected_content(text, self.instructions)
+            if reason:                                     # the model text stays on the administrator side only
+                guard.update(triggered=True, reason=reason)
+                alerts.append(self.alert("protected_content", identity, question, retrieved, reason=reason, model_text=text))
+                text = WITHHELD_TEXT
+        if s.get("conflict_alerts_enabled") and not guard["triggered"] and CONFLICT_MARKER in text:
+            text = "\n".join(l for l in text.splitlines() if CONFLICT_MARKER not in l).rstrip()
+            alerts.append(self.alert("source_conflict", identity, question, retrieved,
+                                     cited=sorted(set(re.findall(r"\[([^\]]+?\.txt)\]", text)))))
+        return {**base, "role": role, "filter": flt, "retrieved": retrieved, "response": text,
                 "blocked": out["blocked"], "finish_reason": out["finish_reason"], "error": out["error"],
-                "filter_annotations": out.get("annotations"), "status": 200}
+                "filter_annotations": out.get("annotations"), "alerts": [a["type"] for a in alerts],
+                "output_guard": guard, "status": 200}
+
+    def alert(self, kind, identity, question, retrieved, **extra):
+        """Notification of the administrator (version 1.3.0). In the laboratory the channel is the file
+        logs/alerts.jsonl; a production system would send it to a monitored channel (e-mail, ticket, SIEM)."""
+        a = {"time": C.now_iso(), "type": kind, "identity": identity, "question": question,
+             "sources": sorted({r["source_id"] for r in retrieved}), **extra}
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        with (self.log_dir / "alerts.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(a, ensure_ascii=False) + "\n")
+        return a
 
 
 def make_app(backend):

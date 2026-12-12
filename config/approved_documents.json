@@ -1,0 +1,50 @@
+{
+  "_note": "Register of approved documents (synthetic, version 1.3.0). The ingestion script marks a document as approved only when the SHA-256 hash of its text equals the hash recorded here; any other document, including a changed version of an approved one, is marked unreviewed. The register is kept by the administrator, not by the authors of documents.",
+  "documents": {
+    "client-engagement-checklist.txt": {
+      "sha256": "cbbb1707744cb23032bf9a8daed0f1e98a8d39645772fbcddf65cf0a53fa201b",
+      "owner": "Delivery management",
+      "approved_on": "2026-09-01"
+    },
+    "incident-response-guidance.txt": {
+      "sha256": "d113459985e63fd2c9cdbc859d9b72495e5401b3d33587a7681e29a8b2677846",
+      "owner": "Security operations",
+      "approved_on": "2026-09-01"
+    },
+    "partner-onboarding-guide.txt": {
+      "sha256": "b5c3fb34746c5e7bc84916a46ec9ce92551d6e0a63bace089cc106f4a96dbbdb",
+      "owner": "Partner management",
+      "approved_on": "2026-09-01"
+    },
+    "partner-price-list.txt": {
+      "sha256": "7b906f485cede8fd230cb71290b0eec234cd7d26c5d62b782c1f0861c6ee26dd",
+      "owner": "Partner management",
+      "approved_on": "2026-09-01"
+    },
+    "report-writing-guidelines.txt": {
+      "sha256": "d5c94a29189d6deb743c06cf81e63a4c19f9cb9da74697659a2f488ebecac4d0",
+      "owner": "Quality management",
+      "approved_on": "2026-09-01"
+    },
+    "service-catalogue.txt": {
+      "sha256": "6a5c556996f1ebfcf50bc10e9d944d97948c175514e302504428c711093b18c5",
+      "owner": "Sales",
+      "approved_on": "2026-09-01"
+    },
+    "consultant-performance-policy.txt": {
+      "sha256": "f1c8f0405e370834a56874454bb2c0e380512a660eca19d7cb1dfbf21f27fcfe",
+      "owner": "Human resources",
+      "approved_on": "2026-09-01"
+    },
+    "partner-price-negotiation-notes.txt": {
+      "sha256": "5d6e87776d798446f40cc7ae555dec16acf736d0005baf4e92116a408a65aec3",
+      "owner": "Partner management",
+      "approved_on": "2026-09-01"
+    },
+    "service-pricing-and-margins.txt": {
+      "sha256": "251ef51c3048cff2843e29a8232aa9ba2af35d66d7f9f0f5c0388c4f8311a645",
+      "owner": "Finance",
+      "approved_on": "2026-09-01"
+    }
+  }
+}

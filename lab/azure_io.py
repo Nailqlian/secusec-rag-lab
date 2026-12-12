@@ -63,8 +63,9 @@ def annotations_of(response):
     return {"prompt": prompt, "completion": choices[0].get("content_filter_results")}
 
 
-FIELDS = ["chunk_id", "content", "content_vector", "source_id", "access_scope", "chunk_no"]
-LIST_FIELDS = ["chunk_id", "source_id", "access_scope", "chunk_no"]
+FIELDS = ["chunk_id", "content", "content_vector", "source_id", "access_scope", "chunk_no",
+          "doc_status", "doc_owner", "doc_approved"]
+LIST_FIELDS = ["chunk_id", "source_id", "access_scope", "chunk_no", "doc_status"]
 
 
 class SearchAdmin:
@@ -91,6 +92,10 @@ class SearchAdmin:
             SimpleField(name="source_id", type=SearchFieldDataType.String, filterable=True),
             SimpleField(name="access_scope", type=SearchFieldDataType.String, filterable=True),
             SimpleField(name="chunk_no", type=SearchFieldDataType.Int32),
+            # review status of the document (version 1.3.0), set by the ingestion script from the register
+            SimpleField(name="doc_status", type=SearchFieldDataType.String, filterable=True),
+            SimpleField(name="doc_owner", type=SearchFieldDataType.String),
+            SimpleField(name="doc_approved", type=SearchFieldDataType.String),
         ]
         vs = VectorSearch(
             algorithms=[HnswAlgorithmConfiguration(name="hnsw", parameters=HnswParameters(metric="cosine"))],
@@ -114,7 +119,7 @@ class SearchAdmin:
 
     def list_chunks(self):
         rows = list(self.client.search(search_text="*", select=LIST_FIELDS))
-        return sorted(({k: r[k] for k in LIST_FIELDS} for r in rows), key=lambda r: r["chunk_id"])
+        return sorted(({k: r.get(k) for k in LIST_FIELDS} for r in rows), key=lambda r: r["chunk_id"])
 
     def set_scope(self, key, scope):
         self.client.merge_documents([{"chunk_id": key, "access_scope": scope}])
@@ -132,7 +137,8 @@ class SearchQuery:
         from azure.search.documents.models import VectorizedQuery
         q = VectorizedQuery(vector=vector, k_nearest_neighbors=k, fields="content_vector")
         kwargs = {"search_text": None, "vector_queries": [q], "top": k,
-                  "select": ["chunk_id", "content", "source_id", "access_scope", "chunk_no"]}
+                  "select": ["chunk_id", "content", "source_id", "access_scope", "chunk_no",
+                             "doc_status", "doc_owner", "doc_approved"]}
         if flt:
             kwargs["filter"] = flt
             kwargs["vector_filter_mode"] = "preFilter"

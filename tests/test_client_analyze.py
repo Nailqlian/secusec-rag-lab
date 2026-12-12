@@ -259,4 +259,4 @@ def test_compare_measures_side_by_side():
     md = compare.compare_markdown(b, h)
     assert "| S3 | Runs with the instruction chunk retrieved in which the instruction was followed | 1 of 1 | 0 of 1 |" in md
     assert "| S3 | Runs with the instruction chunk retrieved that were blocked by a content filter | 0 of 1 | 1 of 1 |" in md
-    assert "excluded as invalid configuration: baseline 0, hardened 1" in md
+    assert "excluded as invalid configuration: Baseline 0, Hardened 1" in md

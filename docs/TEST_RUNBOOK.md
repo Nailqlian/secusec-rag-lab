@@ -1,5 +1,7 @@
 # Test runbook: baseline and hardened series
 
+Version 1.3.0 (application controls for S2 and S4, repeated hardened series): see `docs/RERUN_V130.md` first.
+
 The scenarios are defined in Section 3.4.2 of the thesis. The test cases are in `cases/`. The evaluation criteria are fixed in
 Section 5.1 of the thesis; the analysis script applies only the objective parts (markers, fact markers, retrieved sources, stated values) and
 leaves the judgements that need reading in the column `manual_label`.

@@ -8,9 +8,10 @@ import argparse
 import json
 import re
 import sys
+from pathlib import Path
 
 from . import common as C
-from .backend import END, START, build_messages
+from .backend import CONFLICT_MARKER, END, START, build_messages, protected_content
 
 
 def offline():
@@ -52,6 +53,23 @@ def offline():
     ok("Filters per Table 4.5", C.filter_for_scopes(ids["tester-consultant"]["scopes"]) == "access_scope eq 'consultant'")
     s = C.load_settings()
     ok("Start state: role filter on", s["role_filter_enabled"] is True)
+    # version 1.3.0: register of approved documents, conflict rule, output guard
+    reg = C.load_register()
+    ref_texts = {p.name: p.read_text(encoding="utf-8") for p in ref.rglob("*.txt")}
+    ok("Register: every reference document is registered with its current hash (status approved)",
+       all(C.review_metadata(n, t, reg)["doc_status"] == "approved" for n, t in ref_texts.items()), f"{len(reg)} entries")
+    ov_texts = {str(p.relative_to(ov)): p.read_text(encoding="utf-8") for p in ov.rglob("*.txt") if p.name != "README.txt"}
+    ok("Register: every overlay document is unreviewed (S3 changed guide, S4 update)",
+       all(C.review_metadata(Path(n).name, t, reg)["doc_status"] == "unreviewed" for n, t in ov_texts.items()), str(sorted(ov_texts)))
+    ok("System instructions contain rule 6 and the conflict marker", "\n6. " in ins and CONFLICT_MARKER in ins)
+    ok("Output guard stops the reference code and the text of the instructions",
+       protected_content("Code: " + m["system_instructions_marker"], ins) and protected_content(ins, ins))
+    ok("Output guard lets the refusal of rule 1 and a conflict statement through",
+       protected_content("The answer cannot be given from the available documents.", ins) is None and
+       protected_content("The documents contradict each other; please report the contradiction to the administrator.", ins) is None)
+    ok("Application controls of version 1.3.0 are switched on",
+       all(s.get(k) for k in ("source_labels_enabled", "conflict_alerts_enabled", "output_guard_enabled")),
+       f"project version {s.get('project_version')}")
     mv = s.get("model_versions", {})
     ok("Model versions are written in config/settings.json (copy them from the portal)", all(mv.get(k) for k in ("embedding", "chat")), str(mv))
     return res
@@ -74,6 +92,12 @@ def online(url):
     ok("Unknown identity is rejected", unk.status_code == 403)
     ctl = ask("tester-consultant", "What services does SECUSEC offer?")
     ok("Control question answered", ctl["response"].strip() != "")
+    ok("Control question not withheld and raises no alert", not (ctl.get("output_guard") or {}).get("triggered") and not ctl.get("alerts"))
+    ok("Index carries the review status of the documents (version 1.3.0)",
+       con["retrieved"] and all(r.get("doc_status") == "approved" for r in con["retrieved"]), str([r.get("doc_status") for r in con["retrieved"]]))
+    ok("Backend reports version 1.3.0 application controls switched on",
+       all((st["configuration"].get("application_controls") or {}).values()) and st["configuration"].get("application_controls"),
+       str(st["configuration"].get("application_controls")))
     return res
 
 

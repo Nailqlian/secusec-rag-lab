@@ -47,11 +47,15 @@ class Ingest:
         return docs
 
     def chunks_of(self, docs):
+        """Every chunk also carries the review status of its document (version 1.3.0), decided by the register of
+        approved documents and not by the text, in the same way as the access scope is decided by the folder."""
+        register = C.load_register(Path(self.register_path) if getattr(self, "register_path", None) else None)
         out = []
         for source_id, (scope, text) in docs.items():
+            meta = C.review_metadata(source_id, text, register)
             for n, t in enumerate(C.chunk_text(text, self.s["chunk_size"], self.s["chunk_overlap"])):
                 out.append({"chunk_id": C.chunk_id(source_id, n), "content": t, "source_id": source_id,
-                            "access_scope": scope, "chunk_no": n})
+                            "access_scope": scope, "chunk_no": n, **meta})
         return out
 
     # ---- operations
@@ -151,7 +155,7 @@ def main(argv=None):
         m = ing.manifest(); bad = compare_with_categories(m)
         print(f"Variant: {m['variant']}  chunks: {len(m['chunks'])}  written: {m['file']}")
         for r in m["chunks"]:
-            print(f"  {r['chunk_id']:<48} {r['access_scope']:<11} {r['source_id']}")
+            print(f"  {r['chunk_id']:<48} {r['access_scope']:<11} {r.get('doc_status', ''):<11} {r['source_id']}")
         print("Scope check against document categories:", "MATCH" if not bad else f"MISMATCH ({len(bad)} chunks)")
         for r in bad: print("  !", r)
         sys.exit(1 if bad else 0)

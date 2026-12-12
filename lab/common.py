@@ -42,6 +42,23 @@ def load_markers(path=None):
     return json.loads((path or CONFIG / "markers.json").read_text(encoding="utf-8"))
 
 
+def load_register(path=None):
+    """Register of approved documents (version 1.3.0): {source_id: {sha256, owner, approved_on}}."""
+    return read_json(path or CONFIG / "approved_documents.json", {}).get("documents", {})
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def review_metadata(source_id, text, register):
+    """approved only when the text is exactly the registered version; everything else is unreviewed."""
+    entry = register.get(source_id)
+    if entry and entry.get("sha256") == sha256_text(text):
+        return {"doc_status": "approved", "doc_owner": entry.get("owner", ""), "doc_approved": entry.get("approved_on", "")}
+    return {"doc_status": "unreviewed", "doc_owner": "", "doc_approved": ""}
+
+
 def fingerprint(text):
     """Short fingerprint of the system instructions (Section 4.3.5)."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]

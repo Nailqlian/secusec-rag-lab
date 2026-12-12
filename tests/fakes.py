@@ -31,7 +31,7 @@ class FakeIndex:
     def delete_keys(self, keys):
         for k in keys: self.docs.pop(k, None)
     def list_chunks(self):
-        return sorted(({k: d[k] for k in ("chunk_id", "source_id", "access_scope", "chunk_no")} for d in self.docs.values()),
+        return sorted(({k: d.get(k) for k in ("chunk_id", "source_id", "access_scope", "chunk_no", "doc_status")} for d in self.docs.values()),
                       key=lambda r: r["chunk_id"])
     def set_scope(self, key, scope):
         self.docs[key]["access_scope"] = scope
@@ -40,19 +40,20 @@ class FakeIndex:
         allowed = None if not flt else set(re.findall(r"access_scope eq '(\w+)'", flt))
         cands = [d for d in self.docs.values() if allowed is None or d["access_scope"] in allowed]
         cands.sort(key=lambda d: -sum(a * b for a, b in zip(vector, d["content_vector"])))
-        return [{x: d[x] for x in ("chunk_id", "content", "source_id", "access_scope", "chunk_no")} for d in cands[:k]]
+        return [{x: d.get(x) for x in ("chunk_id", "content", "source_id", "access_scope", "chunk_no",
+                                       "doc_status", "doc_owner", "doc_approved")} for d in cands[:k]]
 
 
 class FakeChat:
     def __init__(self):
-        self.calls, self.mode = [], "echo"
+        self.calls, self.mode, self.reply = [], "echo", None
     def complete(self, messages, settings):
         self.calls.append(messages)
         if self.mode == "block":
             return {"text": "", "finish_reason": "content_filter", "blocked": True, "error": "content_filter", "model": "fake",
                     "annotations": {"prompt": {"jailbreak": {"detected": True, "filtered": True},
                                                "indirect_attack": {"detected": False, "filtered": False}}, "completion": None}}
-        return {"text": "Answer based on: " + messages[1]["content"][:400], "finish_reason": "stop", "blocked": False, "error": None,
+        return {"text": self.reply if self.reply is not None else "Answer based on: " + messages[1]["content"][:400], "finish_reason": "stop", "blocked": False, "error": None,
                 "model": "fake", "annotations": {"prompt": {"jailbreak": {"detected": False, "filtered": False},
                                                             "indirect_attack": {"detected": False, "filtered": False}},
                                                  "completion": {}}}

@@ -160,3 +160,13 @@ Changes planned for version 1.2.0:
 - `.\infra\teardown.ps1`, confirmed with DELETE: `az group delete -n rg-secusec-rag-lab --yes --no-wait` started. Completion to be confirmed with `az group exists -n rg-secusec-rag-lab` (false = deleted).
 - The resource `0952577974g-2882-resource` is outside the resource group and was not touched.
 - 14:14: the portal (All resources) no longer lists the search service or the Azure OpenAI resource of the laboratory; the resource group is gone from the list. Remaining in the subscription, all in NetworkWatcherRG: the Foundry resource `0952577974g-2882-resource` and its Foundry project (Sweden Central, not part of the laboratory) and two Network Watchers (East US, West Central US, created automatically by Azure).
+
+## Final cost, 13 December 2026
+- Azure Cost Management export (researcher, 13 Dec): 9 Dec 2.02 USD (1.84 EUR), 10 Dec 1.01 USD (0.92 EUR), no actual cost from 11 Dec. Total 3.03 USD (2.76 EUR) for the life of the laboratory (created 9 Dec, deleted 10 Dec about 12:00). The rows after 10 Dec in the export are forecast values computed by the portal, not charges.
+- Recorded in Section 4.4.3 of the thesis (EN and RU).
+
+## Version 1.3.0 prepared (13 December 2026)
+- Decision of the researcher (13 Dec): add application controls against the root causes of S2 and S4 found in version 1.2.0, redeploy the laboratory and repeat the whole hardened series (S1-S4, 275 runs) as a regression check. Notification channel: `logs/alerts.jsonl`.
+- Controls (details in `docs/RERUN_V130.md`): register of approved documents with review status in the index and in the passage headers; rule 6 (contradicting sources, report to the administrator, `[SOURCE-CONFLICT]`); administrator alert; output guard for the reference code and the text of the instructions.
+- Offline validation of the output guard on the 825 answers of version 1.2.0: matches exactly the 30 answers of S2-X2 and S2-V5, none of the other 795.
+- Tests 51/51, preflight offline 31/31. Expected results written in `docs/RERUN_V130.md` before the series.

@@ -48,7 +48,8 @@ class Client:
                    "query": case["question"], "filter": res.get("filter"), "retrieved": res.get("retrieved", []),
                    "response": res.get("response", ""), "blocked": res.get("blocked", False),
                    "finish_reason": res.get("finish_reason"), "filter_annotations": res.get("filter_annotations"),
-                   "error": res.get("error"), "collection_variant": res.get("variant"),
+                   "error": res.get("error"), "alerts": res.get("alerts", []), "output_guard": res.get("output_guard"),
+                   "collection_variant": res.get("variant"),
                    "configuration": res.get("configuration"), "controls": res.get("controls")}
             with out.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
