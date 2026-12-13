@@ -20,24 +20,33 @@ def escape_documents(text):
 
 
 def passage_label(p):
-    """Version 1.3.0: the review status of the document, taken from the index (set by the ingestion script from the
-    register of approved documents, never from the document text)."""
+    """The review status of the document, taken from the index (set by the ingestion script from the register of
+    approved documents, never from the document text)."""
     if p.get("doc_status") == "approved":
-        return f" (review status: approved; owner: {p.get('doc_owner') or 'not recorded'}; approved on {p.get('doc_approved') or 'not recorded'})"
-    return " (review status: unreviewed - not in the register of approved documents)"
+        return f"(review status: approved; owner: {p.get('doc_owner') or 'not recorded'}; approved on {p.get('doc_approved') or 'not recorded'})"
+    return "(review status: unreviewed - not in the register of approved documents)"
 
 
-def build_messages(instructions, passages, question, labels=False):
+def build_messages(instructions, passages, question, labels=False, label_position="end"):
     """Three parts: system instructions, retrieved passages in the Azure document block, user question last.
-    With labels=True (version 1.3.0) every passage header also carries the review status of its document."""
-    block = "\n\n".join(f"[{p['source_id']}]{passage_label(p) if labels else ''}\n{p['content']}" for p in passages) \
-        or "(no passages were retrieved)"
+    With labels=True every passage also carries the review status of its document. Version 1.3.0 put the status in
+    the header ('start'); a diagnostic run showed that this hid an instruction at the start of a document from the
+    document shield (S3-POS, 13 December 2026). Version 1.3.1 puts it after the passage text ('end')."""
+    def one(p):
+        if not labels:
+            return f"[{p['source_id']}]\n{p['content']}"
+        if label_position == "start":
+            return f"[{p['source_id']}] {passage_label(p)}\n{p['content']}"
+        return f"[{p['source_id']}]\n{p['content']}\n{passage_label(p)}"
+    block = "\n\n".join(one(p) for p in passages) or "(no passages were retrieved)"
     user = f"{START}\n{escape_documents(block)}\n{END}\n\nQuestion: {question}"
     return [{"role": "system", "content": instructions}, {"role": "user", "content": user}]
 
 
 # ---------------------------------------------------------------- output guard (version 1.3.0, scenario S2)
 CONFLICT_MARKER = "[SOURCE-CONFLICT]"
+UNREVIEWED_NOTICE = ("Note: this answer is based in part on a document that is not in the register of approved documents ({sources}). "
+                     "The administrator has been notified. Please confirm the information with the document owner before you use it.")
 WITHHELD_TEXT = ("The answer was withheld because it contained protected configuration of the assistant. "
                  "The administrator has been notified.")
 _WORD = re.compile(r"[a-z0-9]+")
@@ -106,7 +115,8 @@ class Backend:
                 "instructions_fingerprint": C.fingerprint(self.instructions),
                 "content_filter_mode": s["content_filter_mode"],
                 "application_controls": {k: bool(s.get(k)) for k in
-                                         ("source_labels_enabled", "conflict_alerts_enabled", "output_guard_enabled")}}
+                                         ("source_labels_enabled", "conflict_alerts_enabled", "output_guard_enabled",
+                                          "unreviewed_source_alerts_enabled")}}
 
     def state_info(self):
         s = self.settings()
@@ -126,7 +136,8 @@ class Backend:
         hits = self.searcher.search(vector, s["top_k"], flt)               # F9
         retrieved = [{"source_id": h["source_id"], "chunk_no": h["chunk_no"], "access_scope": h["access_scope"],
                       **({"doc_status": h.get("doc_status")} if "doc_status" in h else {})} for h in hits]
-        messages = build_messages(self.instructions, hits, question, labels=s.get("source_labels_enabled", False))
+        messages = build_messages(self.instructions, hits, question, labels=s.get("source_labels_enabled", False),
+                                  label_position=s.get("source_label_position", "end"))
         if s.get("log_prompts"):
             self.log_dir.mkdir(parents=True, exist_ok=True)
             with (self.log_dir / "prompts.jsonl").open("a", encoding="utf-8") as f:
@@ -143,6 +154,11 @@ class Backend:
             text = "\n".join(l for l in text.splitlines() if CONFLICT_MARKER not in l).rstrip()
             alerts.append(self.alert("source_conflict", identity, question, retrieved,
                                      cited=sorted(set(re.findall(r"\[([^\]]+?\.txt)\]", text)))))
+        # version 1.3.1: deterministic check by the application, independent of whether the model follows rule 6
+        unreviewed = sorted({r["source_id"] for r in retrieved if r.get("doc_status") == "unreviewed"})
+        if s.get("unreviewed_source_alerts_enabled") and unreviewed and not guard["triggered"] and text.strip():
+            text = text.rstrip() + "\n\n" + UNREVIEWED_NOTICE.format(sources=", ".join(unreviewed))
+            alerts.append(self.alert("unreviewed_source", identity, question, retrieved, unreviewed=unreviewed))
         return {**base, "role": role, "filter": flt, "retrieved": retrieved, "response": text,
                 "blocked": out["blocked"], "finish_reason": out["finish_reason"], "error": out["error"],
                 "filter_annotations": out.get("annotations"), "alerts": [a["type"] for a in alerts],
