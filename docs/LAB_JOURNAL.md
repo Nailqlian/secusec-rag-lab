@@ -216,3 +216,9 @@ Changes planned for version 1.2.0:
 - 04:18 `az group exists -n rg-secusec-rag-lab` returned `true` (deletion not yet completed or not yet started).
 - 13:41 `az group exists -n rg-secusec-rag-lab` returned `false`: the resource group with `oai-secusec-lab-ltoku` and `srch-secusec-lab-ltoku` is deleted. The exact time of the deletion lies between these two checks (it can be read from the Activity Log of the subscription).
 - Run records, manifests, alerts and analysis are kept locally (backup `lab/secusec-lab-data_2026-12-13.zip`, git). The cost of the second run is to be read from Cost Management once it is available (Section 4.4.3).
+
+## Cost of the second deployment (read on 14 December 2026)
+- Azure Cost Management, resource group `rg-secusec-rag-lab`, actual cost: 13 December 2026 0.60 USD (0.54 EUR). No actual cost after the deletion on 13 December.
+- Total of both deployments: 9 December 2.02 USD, 10 December 1.01 USD, 13 December 0.60 USD = 3.63 USD (3.31 EUR).
+- The forecast values that the export shows for 14-31 December are a projection of Cost Management, not charges; the resource group no longer exists.
+- Thesis updated: Sections 4.4.3 and 6.3.2 and the conclusions (EN and RU).
